@@ -1,0 +1,8 @@
+{
+  "name": "nz.jeffrey.bgm-synth",
+  "version": "0.1.0",
+  "displayName": "BGM Synth",
+  "description": "Procedural background-music synthesiser for Unity. Generates looping AudioClips from additive-sine oscillators (chords + bass + melody). Zero external assets, zero native plugins, every platform.",
+  "unity": "2021.3",
+  "author": { "name": "Jeffrey Dick", "email": "jeffrey@jeffreydick.com" }
+}
