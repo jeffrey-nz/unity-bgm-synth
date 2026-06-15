@@ -25,6 +25,36 @@ public static class BgmSynth
         => new[] { Build(ForestCtx(), "bgm_forest_0", 0),
                    Build(ForestCtx2(),"bgm_forest_1", 0) };
 
+    // ── Threaded synthesis ───────────────────────────────────────────────────
+    // The PCM math (Synth) is pure managed code with no Unity API, so it is safe to
+    // run on a worker thread. Only ToClip touches the AudioClip API (main thread).
+    // This split lets BgmPlayer synthesise off-thread instead of hanging the main
+    // thread for seconds — the old Generate*() path ran a full track set per frame.
+
+    public readonly struct Sample
+    {
+        public readonly string  Name;
+        public readonly float[] Pcm;
+        public Sample(string name, float[] pcm) { Name = name; Pcm = pcm; }
+    }
+
+    public static Sample[] SynthMenu()
+        => new[] { Synth(MenuCtx(),   "bgm_menu_0",   0), Synth(MenuCtx2(),  "bgm_menu_1",   0) };
+
+    public static Sample[] SynthTown()
+        => new[] { Synth(TownCtx(),   "bgm_town_0",   0), Synth(TownCtx2(),  "bgm_town_1",   0) };
+
+    public static Sample[] SynthForest()
+        => new[] { Synth(ForestCtx(), "bgm_forest_0", 0), Synth(ForestCtx2(),"bgm_forest_1", 0) };
+
+    /// <summary>Wrap synthesised PCM into an AudioClip. MAIN THREAD ONLY.</summary>
+    public static AudioClip ToClip(in Sample s)
+    {
+        var clip = AudioClip.Create(s.Name, s.Pcm.Length, 1, SR, false);
+        clip.SetData(s.Pcm, 0);
+        return clip;
+    }
+
     // ── Context descriptors ─────────────────────────────────────────────────
 
     struct Ctx
@@ -136,7 +166,11 @@ public static class BgmSynth
 
     // ── Core synthesis ──────────────────────────────────────────────────────
 
-    static AudioClip Build(Ctx c, string name, int seed)
+    // Main-thread convenience wrapper (kept for any direct Generate*() callers).
+    static AudioClip Build(Ctx c, string name, int seed) => ToClip(Synth(c, name, seed));
+
+    // Pure-math PCM synthesis — NO Unity API, safe to run on a worker thread.
+    static Sample Synth(Ctx c, string name, int seed)
     {
         float spb   = 60f / c.Bpm;        // seconds per beat
         float spbar = spb * 4f;            // seconds per bar (4/4)
@@ -269,9 +303,7 @@ public static class BgmSynth
         for (int i = 0; i < fadeIn  && i < total; i++) buf[i]             *= (float)i / fadeIn;
         for (int i = 0; i < fadeOut && i < total; i++) buf[total - 1 - i] *= (float)i / fadeOut;
 
-        var clip = AudioClip.Create(name, total, 1, SR, false);
-        clip.SetData(buf, 0);
-        return clip;
+        return new Sample(name, buf);
     }
 
     static float MidiHz(int midi) => 440f * Mathf.Pow(2f, (midi - 69) / 12f);
