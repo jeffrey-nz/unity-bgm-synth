@@ -22,7 +22,11 @@ AudioClip[] forest = BgmSynth.GenerateForest();
 ## Use as a submodule
 
 ```
-git submodule add git@github.com:jeffrey-nz/unity-bgm-synth.git Assets/BgmSynth
+git submodule add https://github.com/jeffrey-nz/unity-bgm-synth.git Assets/BgmSynth
 ```
 
 Then reference the `BgmSynth.Runtime` assembly from your own `.asmdef`.
+
+## Licence
+
+MIT: see [LICENSE](LICENSE).
